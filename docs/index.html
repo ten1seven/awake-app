@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Awake: keep your Mac awake from the menu bar</title>
+<meta name="description" content="A free, tiny macOS menu bar app that keeps your Mac and its display awake with one click, using Apple's own caffeinate.">
+<meta property="og:title" content="Awake">
+<meta property="og:description" content="Keep your Mac awake with one click. A tiny menu bar app built on Apple's caffeinate.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ten1seven.github.io/awake-app/">
+<meta property="og:image" content="https://ten1seven.github.io/awake-app/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Awake: one click keeps your Mac awake. The app icon, an open eye on a blue tile.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ten1seven.github.io/awake-app/img/og.png">
+<meta name="theme-color" content="#060a14">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root {
+    --bg: #060a14;
+    --ink: #eef3ff;
+    --muted: #9aa8c4;
+    --faint: #63708c;
+    --line: rgba(200,220,255,.09);
+    --card: rgba(200,220,255,.035);
+    --blue: #549eff;
+    --blue-hi: #8cc0ff;
+    --deep: #1f4dcc;
+    --dawn: #ffc46b;
+    --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: inherit; }
+  img { display: block; max-width: 100%; height: auto; }
+
+  /* ---------- backdrop: a night sky that brightens while Awake is on ---------- */
+  .sky {
+    position: absolute; inset: 0 0 auto 0; height: 1300px; z-index: -1; overflow: hidden;
+    background:
+      radial-gradient(1000px 560px at 78% -8%, rgba(84,158,255,.32), transparent 62%),
+      radial-gradient(700px 420px at 8% 20%, rgba(255,196,107,.07), transparent 60%),
+      linear-gradient(#0b1430, var(--bg) 80%);
+    -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent);
+    transition: filter 1.2s ease;
+  }
+  body.asleep .sky { filter: brightness(.45) saturate(.6); }
+  .stars { position: absolute; inset: 0; }
+  .stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .5; animation: twinkle 4s ease-in-out infinite; }
+  @keyframes twinkle { 50% { opacity: .1; } }
+
+  /* ---------- nav ---------- */
+  nav { max-width: 1120px; margin: 0 auto; padding: 22px 28px; display: flex; align-items: center; gap: 12px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font: 600 17px var(--round); text-decoration: none; }
+  nav .brand img { width: 30px; height: 30px; }
+  nav .spacer { flex: 1; }
+  nav a.link { color: var(--muted); text-decoration: none; font-size: 15px; padding: 6px 10px; }
+  nav a.link:hover { color: var(--ink); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    max-width: 1120px; margin: 0 auto; padding: 56px 28px 0;
+    display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font: 600 13px var(--round); letter-spacing: .08em; text-transform: uppercase; color: var(--blue-hi);
+    background: rgba(84,158,255,.09); border: 1px solid rgba(84,158,255,.25);
+    padding: 6px 12px; border-radius: 999px;
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dawn); box-shadow: 0 0 12px var(--dawn); }
+  h1 { font: 800 clamp(46px, 6.4vw, 84px)/.98 var(--round); letter-spacing: -.035em; margin: 22px 0; }
+  h1 .grad {
+    background: linear-gradient(100deg, #fff 5%, var(--blue-hi) 50%, var(--blue) 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { font-size: 20px; color: var(--muted); max-width: 520px; margin: 0 0 34px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    font: 650 17px var(--round); text-decoration: none; color: #fff;
+    background: linear-gradient(180deg, #6fb0ff, var(--deep));
+    padding: 15px 26px; border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 10px 30px -8px rgba(84,158,255,.75);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 16px 40px -8px rgba(84,158,255,.9); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+  .meta { color: var(--faint); font-size: 14px; }
+  .meta b { color: var(--muted); font-weight: 500; }
+
+  /* ---------- the live demo: a menu bar with a working eye ---------- */
+  .stage { position: relative; }
+  .menubar {
+    height: 34px; border-radius: 10px;
+    background: rgba(20,28,48,.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: flex-end; gap: 16px;
+    padding: 0 12px; font: 500 13.5px var(--sans); color: #e3e9f6;
+  }
+  .menubar .faded { color: #7d89a3; }
+  .eye-btn {
+    all: unset; cursor: pointer; display: grid; place-items: center; width: 30px; height: 24px; border-radius: 6px;
+    background: rgba(255,255,255,.16); transition: background .2s;
+  }
+  .eye-btn:hover { background: rgba(255,255,255,.24); }
+  .eye-btn:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
+  .eye-btn svg { width: 20px; height: 20px; }
+  .hint { color: var(--faint); font-size: 13.5px; text-align: right; margin: 10px 6px 0; }
+  .hint kbd { font: 12px var(--sans); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+
+  #toast-slot { min-height: 88px; }
+  .toast {
+    margin: 18px 0 0 auto; width: min(360px, 100%); display: flex; gap: 12px; align-items: flex-start;
+    padding: 13px 15px; border-radius: 16px; border: 1px solid rgba(255,255,255,.12);
+    background: rgba(30,38,60,.72); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.8);
+    animation: drop .6s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .toast img { width: 36px; height: 36px; flex: none; }
+  .toast .t { flex: 1; min-width: 0; }
+  .toast b { display: block; font: 600 14.5px var(--sans); }
+  .toast span { color: #c4cde0; font-size: 14px; }
+  .toast time { color: #7d89a3; font-size: 12.5px; }
+  @keyframes drop { from { transform: translateY(-12px); opacity: 0; } }
+
+  .monitor {
+    margin-top: 26px; aspect-ratio: 16 / 10; border-radius: 18px; position: relative; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.1);
+    background: radial-gradient(500px 260px at 70% 0%, rgba(84,158,255,.45), transparent 70%), linear-gradient(160deg, #14234d, #0a1024);
+    box-shadow: 0 50px 100px -30px rgba(0,0,0,.9), 0 0 140px -40px rgba(84,158,255,.45);
+  }
+  .monitor::after {
+    content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1.6s ease 1.2s;
+  }
+  body.asleep .monitor::after { opacity: .82; }
+  .monitor .lines { position: absolute; inset: 26px 26px auto; display: grid; gap: 10px; }
+  .monitor .lines i { height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); }
+  .monitor .lines i:nth-child(1) { width: 40%; background: rgba(140,192,255,.4); }
+  .monitor .lines i:nth-child(2) { width: 85%; }
+  .monitor .lines i:nth-child(3) { width: 72%; }
+  .monitor .lines i:nth-child(4) { width: 64%; }
+  .monitor .status {
+    position: absolute; left: 26px; bottom: 22px; font: 600 14px var(--round); color: var(--blue-hi);
+    display: flex; align-items: center; gap: 8px; z-index: 1;
+  }
+  .monitor .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+  body.asleep .monitor .status { color: var(--faint); }
+
+  /* ---------- sections ---------- */
+  section { max-width: 1120px; margin: 0 auto; padding: 120px 28px 0; }
+  .kicker { font: 600 13px var(--round); letter-spacing: .1em; text-transform: uppercase; color: var(--blue-hi); margin: 0 0 12px; }
+  h2 { font: 750 clamp(32px, 4vw, 50px)/1.05 var(--round); letter-spacing: -.025em; margin: 0 0 18px; }
+  .sub { color: var(--muted); font-size: 19px; max-width: 640px; margin: 0; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 50px; }
+  .feature {
+    background: linear-gradient(180deg, rgba(200,220,255,.05), rgba(200,220,255,.015));
+    border: 1px solid var(--line); border-radius: 20px; padding: 26px 24px 24px;
+    transition: border-color .2s, transform .2s;
+  }
+  .feature:hover { border-color: rgba(84,158,255,.4); transform: translateY(-3px); }
+  .feature .ico {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px;
+    background: rgba(84,158,255,.13); color: var(--blue-hi);
+  }
+  .feature .ico.d { background: rgba(255,196,107,.12); color: var(--dawn); }
+  .feature .ico svg { width: 22px; height: 22px; }
+  .feature h3 { font: 680 19px var(--round); margin: 0 0 6px; }
+  .feature p { color: var(--muted); font-size: 15.5px; margin: 0; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+  .list { list-style: none; padding: 0; margin: 28px 0 0; }
+  .list li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+  .list li:last-child { border-bottom: none; }
+  .list li strong { color: var(--ink); font-weight: 600; }
+  .list li .k { flex: none; width: 22px; color: var(--blue-hi); font-family: var(--mono); }
+
+  .term {
+    border: 1px solid var(--line); border-radius: 18px; background: #0a0f1d; overflow: hidden;
+    box-shadow: 0 40px 80px -30px rgba(0,0,0,.8);
+  }
+  .term .bar { display: flex; gap: 7px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .term .bar i { width: 11px; height: 11px; border-radius: 50%; background: #2a3350; }
+  .term pre { margin: 0; padding: 18px 20px 22px; font: 13.5px/1.7 var(--mono); color: #c4cde0; overflow-x: auto; }
+  .term .p { color: var(--blue-hi); }
+  .term .c { color: var(--faint); }
+  .term .h { color: var(--dawn); }
+
+  .final { margin: 130px auto 0; max-width: 1120px; padding: 0 28px; }
+  .final .card {
+    position: relative; overflow: hidden; text-align: center; border-radius: 28px; padding: 80px 28px;
+    border: 1px solid rgba(84,158,255,.25);
+    background: radial-gradient(700px 300px at 50% 0%, rgba(84,158,255,.25), transparent 70%), linear-gradient(180deg, #0f1a38, #0a1022);
+  }
+  .final img.icon { width: 112px; height: 112px; margin: 0 auto 22px; filter: drop-shadow(0 20px 40px rgba(0,0,0,.6)); }
+  .final .sub { margin: 0 auto 32px; }
+  .final .cta { justify-content: center; }
+  .steps { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 28px; margin-top: 30px; color: var(--muted); font-size: 15px; }
+  .steps b { color: var(--blue-hi); font-family: var(--round); margin-right: 6px; }
+  code { font: 14px var(--mono); background: rgba(255,255,255,.07); padding: 2px 6px; border-radius: 5px; color: var(--ink); }
+
+  footer {
+    max-width: 1120px; margin: 0 auto; padding: 50px 28px 60px; color: var(--faint); font-size: 13.5px;
+    display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between;
+  }
+  footer a { color: var(--muted); }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 920px) {
+    .hero, .split { grid-template-columns: 1fr; }
+    .features { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    nav, .hero, section, .final, footer { padding-left: 16px; padding-right: 16px; }
+    .features { grid-template-columns: 1fr; }
+    .menubar .faded.extra { display: none; }
+    nav a.link { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sky" aria-hidden="true"><div class="stars" id="stars"></div></div>
+
+<nav>
+  <a class="brand" href="#"><img src="img/icon.png" alt="">Awake</a>
+  <span class="spacer"></span>
+  <a class="link" href="#features">Features</a>
+  <a class="link" href="#how">How it works</a>
+  <a class="link" href="https://github.com/ten1seven/awake-app">GitHub</a>
+</nav>
+
+<header class="hero">
+  <div>
+    <span class="eyebrow"><span class="dot"></span>Free for macOS</span>
+    <h1>One click. <span class="grad">No more dozing.</span></h1>
+    <p class="lede">Awake is an eye in your Mac's menu bar. <strong>Open, your Mac and its display stay awake.</strong>
+      Closed, they sleep as usual. Perfect for long downloads, builds, presentations and
+      anything else you don't want interrupted by a dark screen.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/ten1seven/awake-app/releases/latest/download/Awake.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <span class="meta"><b class="version">Version 1.0.0</b> · macOS 13 or later · Apple silicon &amp; Intel</span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="menubar">
+      <span class="faded extra">100%</span>
+      <button class="eye-btn" id="eye" type="button" aria-pressed="true" aria-label="Awake: On. Click to turn off.">
+        <svg viewBox="0 0 24 24" aria-hidden="true" id="eye-svg"></svg>
+      </button>
+      <span class="faded" id="clock">Tue 9:41 AM</span>
+    </div>
+    <p class="hint">Try it: click the eye.</p>
+    <div id="toast-slot" aria-live="polite"></div>
+    <div class="monitor" aria-hidden="true">
+      <div class="lines"><i></i><i></i><i></i><i></i></div>
+      <span class="status" id="monitor-status">Display stays on</span>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <p class="kicker reveal">Features</p>
+  <h2 class="reveal">Does one thing. Does it well.</h2>
+  <p class="sub reveal">No windows, no timers to set, no settings to dig through. Just an eye that's open or closed.</p>
+  <div class="features">
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l5 12 1.8-5.2L21 14 9 9z"/><path d="M7.2 2.2 8 5.1M5.1 8l-2.9-.8M14 4.1 12 6.2M6.2 12l-2.1 2"/></svg></div>
+      <h3>One click</h3>
+      <p>Left-click the eye to switch between awake and normal sleep. Right-click for everything else.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+      <h3>Display stays on too</h3>
+      <p>Keeps both the system and the screen from sleeping, so slides, dashboards and video calls stay visible.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="m9 12 2 2 4-4"/></svg></div>
+      <h3>Never stuck awake</h3>
+      <p>The keep-awake process is tied to Awake itself. Quit, crash or force-quit, and your Mac goes back to its normal sleep.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+      <h3>A gentle heads-up</h3>
+      <p>A notification each time it changes: "Wide awake" or "Drifting off". Only the latest one sticks around.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2-5"/><path d="M5 3v4h4"/></svg></div>
+      <h3>Launch at login</h3>
+      <p>Turn it on from the right-click menu and Awake is there, eyes open, every time you sign in.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+      <h3>Updates itself</h3>
+      <p>Checks once a day and installs signed updates. Signed with a Developer ID and notarized by Apple.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="split">
+    <div>
+      <p class="kicker reveal">How it works</p>
+      <h2 class="reveal">Built on Apple's own tool.</h2>
+      <p class="sub reveal">Every Mac ships with <code>caffeinate</code>, a command-line tool that holds off sleep.
+        Awake gives it a switch.</p>
+      <ul class="list reveal">
+        <li><span class="k">-d</span><span><strong>Display awake.</strong> The screen won't dim or turn off.</span></li>
+        <li><span class="k">-i</span><span><strong>System awake.</strong> The Mac won't idle-sleep.</span></li>
+        <li><span class="k">-w</span><span><strong>Watch Awake.</strong> caffeinate exits the moment Awake does, however it ends.</span></li>
+      </ul>
+    </div>
+    <div class="term reveal" aria-label="Terminal showing the caffeinate process and its power assertions">
+      <div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="c"># what Awake runs while the eye is open</span>
+<span class="p">$</span> pgrep -fl caffeinate
+48213 /usr/bin/caffeinate -di -w 48190
+
+<span class="c"># and what macOS sees</span>
+<span class="p">$</span> pmset -g assertions | grep caffeinate
+pid 48213(caffeinate): <span class="h">PreventUserIdleDisplaySleep</span>
+pid 48213(caffeinate): <span class="h">PreventUserIdleSystemSleep</span></pre>
+    </div>
+  </div>
+</section>
+
+<div class="final">
+  <div class="card reveal">
+    <img class="icon" src="img/icon.png" alt="">
+    <h2>Stay awake.</h2>
+    <p class="sub">Free and open source, signed and notarized by Apple, and it keeps itself up to date.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/ten1seven/awake-app/releases/latest/download/Awake.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn ghost" href="https://github.com/ten1seven/awake-app/releases">Release notes</a>
+    </div>
+    <div class="steps"><span><b>1</b>Unzip</span><span><b>2</b>Drag to Applications</span><span><b>3</b>Click the eye</span></div>
+  </div>
+</div>
+
+<footer>
+  <span>Awake · <span class="version">Version 1.0.0</span> · Made in Colorado.</span>
+  <a href="https://github.com/ten1seven/awake-app">Source on GitHub</a>
+</footer>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- stars ----------
+const stars = document.getElementById('stars');
+for (let i = 0; i < 70; i++) {
+  const s = document.createElement('i');
+  s.style.left = Math.random() * 100 + '%';
+  s.style.top = Math.random() * 70 + '%';
+  s.style.animationDelay = (Math.random() * 4).toFixed(2) + 's';
+  if (Math.random() < .2) s.style.width = s.style.height = '3px';
+  stars.appendChild(s);
+}
+
+// ---------- the menu bar eye: eye.fill when on, eye.slash when off, like the app ----------
+const EYE_OPEN = '<path fill="#fff" d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/><circle cx="12" cy="12" r="2" fill="#fff"/>';
+const EYE_SHUT = '<g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 12C3.8 9.4 7.2 6 12 6s8.2 3.4 9.5 6c-1.3 2.6-4.7 6-9.5 6s-8.2-3.4-9.5-6Z"/><circle cx="12" cy="12" r="3.2"/><path d="M4 3.5 20 20.5" stroke-width="1.8"/></g>';
+const eye = document.getElementById('eye');
+const eyeSvg = document.getElementById('eye-svg');
+const slot = document.getElementById('toast-slot');
+const monitorStatus = document.getElementById('monitor-status');
+let on = true;
+
+function render(withToast) {
+  eyeSvg.innerHTML = on ? EYE_OPEN : EYE_SHUT;
+  eye.setAttribute('aria-pressed', on);
+  eye.setAttribute('aria-label', `Awake: ${on ? 'On' : 'Off'}. Click to turn ${on ? 'off' : 'on'}.`);
+  document.body.classList.toggle('asleep', !on);
+  monitorStatus.textContent = on ? 'Display stays on' : 'Display sleeps when idle';
+  if (!withToast) return;
+  slot.innerHTML = `<div class="toast"><img src="img/icon.png" alt=""><div class="t">
+    <b>${on ? 'Wide awake' : 'Drifting off'}</b>
+    <span>${on ? "Your Mac won't doze off until you say so." : "Your Mac can sleep whenever it's ready."}</span></div><time>now</time></div>`;
+}
+eye.addEventListener('click', () => { on = !on; render(true); });
+render(false);
+
+const clock = document.getElementById('clock');
+function tick() {
+  clock.textContent = new Date().toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }).replace(',', '');
+}
+tick(); setInterval(tick, 15000);
+
+// ---------- reveal on scroll ----------
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll('.reveal').forEach(el => reduce ? el.classList.add('in') : io.observe(el));
+
+// Show the newest version from the appcast. no-cache: Pages lets browsers reuse it for 10 minutes.
+fetch('appcast.xml', { cache: 'no-cache' }).then(r => r.text()).then(t => {
+  const v = new DOMParser().parseFromString(t, 'application/xml').getElementsByTagName('sparkle:shortVersionString')[0];
+  if (v) document.querySelectorAll('.version').forEach(el => el.textContent = 'Version ' + v.textContent);
+}).catch(() => {});
+</script>
+</body>
+</html>
