@@ -49,6 +49,7 @@ swift scripts/make-icon.swift Awake/Assets.xcassets/AppIcon.appiconset
 - `Awake/CaffeinateController.swift`: starts and stops the one `caffeinate -di -w <pid>` process
 - `Awake/Notifier.swift`: posts the On/Off notifications
 - `Awake/Updater.swift`: Sparkle, with gentle reminders for a background app
+- `Awake/NotchbarBridge.swift`: publishes the On/Off state to Notchbar if it's installed
 - `docs/`: the GitHub Pages site and `appcast.xml`
 
 ## Check it's working

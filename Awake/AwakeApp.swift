@@ -95,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // `-w <pid>` is the backup if this never runs (crash, force-quit).
         controller.stop()
+        NotchbarBridge.remove()
     }
 
     @objc private func statusItemClicked() {
@@ -142,5 +143,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .withSymbolConfiguration(Self.iconConfiguration)
         button.toolTip = "Awake is \(state). Click to turn \(isActive ? "off" : "on")."
         button.setAccessibilityLabel("Awake: \(state)")
+        NotchbarBridge.publish(isActive: isActive)
     }
 }
