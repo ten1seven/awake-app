@@ -122,16 +122,16 @@
 
   #toast-slot { min-height: 88px; }
   .toast {
-    margin: 18px 0 0 auto; width: min(360px, 100%); display: flex; gap: 12px; align-items: flex-start;
+    margin: 18px 0 0 auto; width: min(390px, 100%); display: flex; gap: 12px; align-items: flex-start;
     padding: 13px 15px; border-radius: 16px; border: 1px solid rgba(255,255,255,.12);
     background: rgba(30,38,60,.72); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
     box-shadow: 0 30px 60px -20px rgba(0,0,0,.8);
     animation: drop .6s cubic-bezier(.2,.8,.2,1) both;
   }
   .toast img { width: 36px; height: 36px; flex: none; }
-  .toast .t { flex: 1; min-width: 0; }
+  .toast .t { flex: 1; min-width: 0; line-height: 1.35; }
   .toast b { display: block; font: 600 14.5px var(--sans); }
-  .toast span { color: #c4cde0; font-size: 14px; }
+  .toast span { display: block; margin-top: 2px; color: #c4cde0; font-size: 14px; text-wrap: pretty; }
   .toast time { color: #7d89a3; font-size: 12.5px; }
   @keyframes drop { from { transform: translateY(-12px); opacity: 0; } }
 
