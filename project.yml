@@ -39,6 +39,10 @@ targets:
         LSMinimumSystemVersion: "13.0"
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: ""
+        # awake://open, which Notchbar opens when Awake's row is clicked. See AppDelegate.application(_:open:).
+        CFBundleURLTypes:
+          - CFBundleURLName: com.jeremyfields.Awake
+            CFBundleURLSchemes: [awake]
         # Sparkle: the appcast lives on the GitHub Pages site, and updates must be signed with this key.
         SUFeedURL: https://ten1seven.github.io/awake-app/appcast.xml
         SUPublicEDKey: rJj17nZnsNa+3CXna+uNcZBV4LlD0vN4rnPMx+ddApA=

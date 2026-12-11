@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// Publishes Awake's On/Off state to Notchbar, a separate app that shows menu bar items hidden
 /// behind the notch. Notchbar reads one small JSON file per app from a folder it creates itself.
@@ -15,6 +15,24 @@ enum NotchbarBridge {
         var title = "Awake"
         var text: String
         var detail: String
+        /// Opened when the Notchbar row is clicked; handled by `AppDelegate.application(_:open:)`.
+        var action = "awake://open"
+        /// An SF Symbol Notchbar draws in place of the app icon.
+        var symbol: String?
+        /// Buttons on the Notchbar card.
+        var actions: [Button] = []
+
+        struct Button: Encodable {
+            var title: String
+            var url: String
+        }
+    }
+
+    /// Whether Notchbar is still installed. Its folder outlives it, so the folder alone would keep
+    /// this app writing files for nobody after Notchbar has been removed.
+    private static var notchbarInstalled: Bool {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.jeremyfields.Notchbar") else { return false }
+        return !app.path.contains("/.Trash/")
     }
 
     /// Notchbar's folder, or nil when Notchbar isn't installed. We never create it: without Notchbar this
@@ -23,7 +41,7 @@ enum NotchbarBridge {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appending(path: "Notchbar/items", directoryHint: .isDirectory)
         var isDirectory: ObjCBool = false
-        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue ? url : nil
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue && notchbarInstalled ? url : nil
     }
 
     /// Called whenever the status item's icon is updated. Writes when the state changed, or when the
@@ -33,7 +51,12 @@ enum NotchbarBridge {
         // The same wording as the notifications.
         let payload = Payload(bundleId: Bundle.main.bundleIdentifier, text: isActive ? "On" : "Off",
                               detail: isActive ? "Your Mac won't doze off until you say so."
-                                               : "Your Mac can sleep whenever it's ready.")
+                                               : "Your Mac can sleep whenever it's ready.",
+                              symbol: isActive ? "eye.fill" : "eye.slash",
+                              // Says which state to end in, not "toggle", so a click on a card that's
+                              // a moment out of date can't flip it the wrong way.
+                              actions: [isActive ? .init(title: "Turn Off", url: "awake://off")
+                                                 : .init(title: "Turn On", url: "awake://on")])
         let file = folder.appending(path: fileName)
         guard let data = try? JSONEncoder().encode(payload) else { return }
         guard data != lastWritten || !FileManager.default.fileExists(atPath: file.path) else { return }

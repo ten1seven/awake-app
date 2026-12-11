@@ -29,8 +29,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let updater = Updater()
 
     /// Rebuilt for each right-click so the update items and checkmark are current.
-    private func makeContextMenu() -> NSMenu {
+    private func makeContextMenu(includingToggle: Bool = false) -> NSMenu {
         let menu = NSMenu()
+        if includingToggle {
+            menu.addItem(withTitle: controller.isActive ? "Turn Off" : "Turn On", action: #selector(toggle), keyEquivalent: "").target = self
+            menu.addItem(.separator())
+        }
         if let version = updater.availableVersion {
             menu.addItem(withTitle: "Install Awake \(version)…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
             menu.addItem(.separator())
@@ -98,6 +102,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchbarBridge.remove()
     }
 
+    /// awake://open, which Notchbar opens when its row is clicked. Beside a notch macOS may not draw the
+    /// status item at all, so the menu pops up on its own instead: top centre of the screen under the
+    /// mouse, just below the menu bar. With no icon to left-click, it also carries the toggle.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        // `awake://on` and `awake://off`, from the button on the Notchbar card.
+        for url in urls where url.scheme == "awake" {
+            if url.host == "on", !controller.isActive { controller.start() }
+            if url.host == "off", controller.isActive { controller.stop() }
+        }
+        guard urls.contains(where: { $0.scheme == "awake" && $0.host == "open" }) else { return }
+        // Not from inside the URL event: popUp runs its own tracking loop until the menu closes.
+        DispatchQueue.main.async { [self] in
+            let mouse = NSEvent.mouseLocation
+            guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else { return }
+            let menu = makeContextMenu(includingToggle: true)
+            // Active, so that a click in another app closes the menu.
+            NSApp.activate(ignoringOtherApps: true)
+            menu.popUp(positioning: nil, at: NSPoint(x: screen.visibleFrame.midX - menu.size.width / 2,
+                                                     y: screen.visibleFrame.maxY), in: nil)
+        }
+    }
+
     @objc private func statusItemClicked() {
         let event = NSApp.currentEvent
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
@@ -108,6 +134,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             controller.toggle()
         }
+    }
+
+    @objc private func toggle() {
+        controller.toggle()
     }
 
     @objc private func toggleLaunchAtLogin() {
