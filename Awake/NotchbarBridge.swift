@@ -15,8 +15,8 @@ enum NotchbarBridge {
         var title = "Awake"
         var text: String
         var detail: String
-        /// Opened when the Notchbar row is clicked; handled by `AppDelegate.application(_:open:)`.
-        var action = "awake://open"
+        /// Opened when the Notchbar chip or card is clicked; handled by `AppDelegate.application(_:open:)`.
+        var action: String
         /// An SF Symbol Notchbar draws in place of the app icon.
         var symbol: String?
         /// Buttons on the Notchbar card.
@@ -52,11 +52,13 @@ enum NotchbarBridge {
         let payload = Payload(bundleId: Bundle.main.bundleIdentifier, text: isActive ? "On" : "Off",
                               detail: isActive ? "Your Mac won't doze off until you say so."
                                                : "Your Mac can sleep whenever it's ready.",
+                              // A click toggles, as a click on the menu bar icon does. It says which
+                              // state to end in, not "toggle", so a click on a chip that's a moment
+                              // out of date can't flip it the wrong way.
+                              action: isActive ? "awake://off" : "awake://on",
                               symbol: isActive ? "eye.fill" : "eye.slash",
-                              // Says which state to end in, not "toggle", so a click on a card that's
-                              // a moment out of date can't flip it the wrong way.
-                              actions: [isActive ? .init(title: "Turn Off", url: "awake://off")
-                                                 : .init(title: "Turn On", url: "awake://on")])
+                              // The rest of the menu, which a click used to open.
+                              actions: [.init(title: "More…", url: "awake://open")])
         let file = folder.appending(path: fileName)
         guard let data = try? JSONEncoder().encode(payload) else { return }
         guard data != lastWritten || !FileManager.default.fileExists(atPath: file.path) else { return }
