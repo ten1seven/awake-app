@@ -21,10 +21,20 @@ enum NotchbarBridge {
         var symbol: String?
         /// Buttons on the Notchbar card.
         var actions: [Button] = []
+        /// For Ohm, Notchbar's desktop pet, which has a coffee while the Mac is kept awake. Not shown in the notch.
+        var activity: [Activity]?
 
         struct Button: Encodable {
             var title: String
             var url: String
+        }
+
+        struct Activity: Encodable {
+            var id = "awake"
+            var state = "ambient"
+            var kind = "coffee"
+            var title = "Awake"
+            var url = "awake://open"
         }
     }
 
@@ -58,7 +68,8 @@ enum NotchbarBridge {
                               action: isActive ? "awake://off" : "awake://on",
                               symbol: isActive ? "eye.fill" : "eye.slash",
                               // The rest of the menu, which a click used to open.
-                              actions: [.init(title: "More…", url: "awake://open")])
+                              actions: [.init(title: "More…", url: "awake://open")],
+                              activity: isActive ? [.init()] : nil)
         let file = folder.appending(path: fileName)
         guard let data = try? JSONEncoder().encode(payload) else { return }
         guard data != lastWritten || !FileManager.default.fileExists(atPath: file.path) else { return }
